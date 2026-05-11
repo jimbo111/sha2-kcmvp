@@ -1,0 +1,14 @@
+[package]
+name = "sha2-kcmvp"
+version = "0.1.0"
+edition = "2021"
+description = "SHA-2 (FIPS 180-4) — SHA-224 / 256 / 384 / 512, pure Rust, KCAVP-validated"
+license = "MIT"
+repository = "https://github.com/jimbo111/sha2-kcmvp"
+readme = "README.md"
+keywords = ["sha2", "sha256", "sha512", "kcmvp", "kcavp"]
+categories = ["cryptography", "no-std"]
+
+[lib]
+name = "sha2_kcmvp"
+path = "src/lib.rs"
