@@ -3,7 +3,7 @@
 //! 우선순위 3 — KCMVP 승인 해시. HMAC·ECDSA·자가시험 무결성 검사·PQC의 전제 알고리즘.
 //!
 //! - 외부 crate 의존 금지 (KCMVP 소스코드 심사 대상)
-//! - 라운드 상수 K, 초기값 H 하드코딩 (FIPS 180-4 §4.2.2 / §4.2.3)
+//! - Round constants K (FIPS 180-4 §4.2.2 / §4.2.3) and initial hash values H (§5.3.2–§5.3.5) are hard-coded
 //! - 스트리밍 API: `new()` → `update(&[u8])`* → `finalize() -> [u8; N]`
 //! - 일회성 편의: `sha256(data)`, `sha512(data)`
 //!

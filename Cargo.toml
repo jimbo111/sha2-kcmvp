@@ -7,7 +7,7 @@ license = "MIT"
 repository = "https://github.com/jimbo111/sha2-kcmvp"
 readme = "README.md"
 keywords = ["sha2", "sha256", "sha512", "kcmvp", "kcavp"]
-categories = ["cryptography", "no-std"]
+categories = ["cryptography"]
 
 [lib]
 name = "sha2_kcmvp"
