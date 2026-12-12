@@ -16,6 +16,38 @@
 //!   실 사용에서 한계는 사실상 무한.
 
 // ============================================================================
+// State wiping
+// ============================================================================
+//
+// A hasher that absorbed secret input (HMAC key block, KDF input) holds a
+// key-dependent chaining value and possibly a secret partial block. Every
+// context wipes itself on drop, which also covers `finalize(self)`.
+
+/// Volatile zero fill, so the optimiser cannot drop the writes as dead stores.
+fn wipe<T: Copy + Default>(buf: &mut [T]) {
+    for x in buf.iter_mut() {
+        // SAFETY: `x` is a valid, aligned, exclusive reference to a `T`.
+        unsafe { core::ptr::write_volatile(x, T::default()) };
+    }
+    core::sync::atomic::compiler_fence(core::sync::atomic::Ordering::SeqCst);
+}
+
+macro_rules! impl_wipe_on_drop {
+    ($($ty:ident),*) => {$(
+        impl Drop for $ty {
+            fn drop(&mut self) {
+                wipe(&mut self.h);
+                wipe(&mut self.buffer);
+                wipe(core::slice::from_mut(&mut self.buffer_len));
+                wipe(core::slice::from_mut(&mut self.bit_len));
+            }
+        }
+    )*};
+}
+
+impl_wipe_on_drop!(Sha224, Sha256, Sha384, Sha512);
+
+// ============================================================================
 // SHA-256 (FIPS 180-4 §6.2)
 // ============================================================================
 
@@ -1046,5 +1078,36 @@ mod tests {
         let mut x = x; let mut y = y;
         x.update(b"message"); y.update(b"message");
         assert_eq!(x.finalize(), y.finalize());
+    }
+
+    // ------------------------------------------------------------------
+    // Drop wipes the chaining state and buffered input
+    // ------------------------------------------------------------------
+
+    #[test]
+    fn hashers_wipe_state_on_drop() {
+        use core::mem::ManuallyDrop;
+        // A partial block stays in `buffer`, and `h` has absorbed one block
+        // (for HMAC this is the key-dependent midstate).
+        let data = [0xA5u8; 200];
+
+        macro_rules! check {
+            ($ty:ident) => {{
+                let mut m = ManuallyDrop::new($ty::new());
+                m.update(&data);
+                assert!(m.buffer.iter().any(|&b| b != 0));
+                // SAFETY: dropped exactly once; the type owns no heap memory,
+                // so the fields stay readable in place afterwards.
+                unsafe { ManuallyDrop::drop(&mut m) };
+                assert!(m.h.iter().all(|&w| w == 0), concat!(stringify!($ty), " h"));
+                assert!(m.buffer.iter().all(|&b| b == 0), concat!(stringify!($ty), " buffer"));
+                assert_eq!(m.buffer_len, 0);
+                assert_eq!(m.bit_len, 0);
+            }};
+        }
+        check!(Sha224);
+        check!(Sha256);
+        check!(Sha384);
+        check!(Sha512);
     }
 }
