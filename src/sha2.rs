@@ -105,8 +105,7 @@ impl Sha256 {
             let need = SHA256_BLOCK_BYTES - self.buffer_len;
             if input.len() >= need {
                 self.buffer[self.buffer_len..].copy_from_slice(&input[..need]);
-                let block = self.buffer; // copy
-                sha256_compress(&mut self.h, &block);
+                sha256_compress(&mut self.h, &self.buffer);
                 self.buffer_len = 0;
                 input = &input[need..];
             } else {
@@ -119,9 +118,10 @@ impl Sha256 {
 
         // 2) 64바이트 단위 직접 처리
         while input.len() >= SHA256_BLOCK_BYTES {
-            let mut block = [0u8; SHA256_BLOCK_BYTES];
-            block.copy_from_slice(&input[..SHA256_BLOCK_BYTES]);
-            sha256_compress(&mut self.h, &block);
+            // Compress straight from the caller's slice (no stack copy of the block).
+            let block: &[u8; SHA256_BLOCK_BYTES] =
+                input[..SHA256_BLOCK_BYTES].try_into().expect("slice is exactly one block");
+            sha256_compress(&mut self.h, block);
             input = &input[SHA256_BLOCK_BYTES..];
         }
 
@@ -147,8 +147,7 @@ impl Sha256 {
             for b in &mut self.buffer[self.buffer_len..] {
                 *b = 0;
             }
-            let block = self.buffer;
-            sha256_compress(&mut self.h, &block);
+            sha256_compress(&mut self.h, &self.buffer);
             self.buffer_len = 0;
         }
 
@@ -158,8 +157,7 @@ impl Sha256 {
         }
         // 마지막 8바이트: 메시지 비트길이 BE
         self.buffer[SHA256_BLOCK_BYTES - 8..].copy_from_slice(&bit_len_be);
-        let block = self.buffer;
-        sha256_compress(&mut self.h, &block);
+        sha256_compress(&mut self.h, &self.buffer);
 
         // H[0..8] → 32바이트 BE 출력
         let mut out = [0u8; SHA256_OUTPUT_BYTES];
@@ -304,8 +302,7 @@ impl Sha512 {
             let need = SHA512_BLOCK_BYTES - self.buffer_len;
             if input.len() >= need {
                 self.buffer[self.buffer_len..].copy_from_slice(&input[..need]);
-                let block = self.buffer;
-                sha512_compress(&mut self.h, &block);
+                sha512_compress(&mut self.h, &self.buffer);
                 self.buffer_len = 0;
                 input = &input[need..];
             } else {
@@ -317,9 +314,10 @@ impl Sha512 {
         }
 
         while input.len() >= SHA512_BLOCK_BYTES {
-            let mut block = [0u8; SHA512_BLOCK_BYTES];
-            block.copy_from_slice(&input[..SHA512_BLOCK_BYTES]);
-            sha512_compress(&mut self.h, &block);
+            // Compress straight from the caller's slice (no stack copy of the block).
+            let block: &[u8; SHA512_BLOCK_BYTES] =
+                input[..SHA512_BLOCK_BYTES].try_into().expect("slice is exactly one block");
+            sha512_compress(&mut self.h, block);
             input = &input[SHA512_BLOCK_BYTES..];
         }
 
@@ -340,8 +338,7 @@ impl Sha512 {
             for b in &mut self.buffer[self.buffer_len..] {
                 *b = 0;
             }
-            let block = self.buffer;
-            sha512_compress(&mut self.h, &block);
+            sha512_compress(&mut self.h, &self.buffer);
             self.buffer_len = 0;
         }
 
@@ -349,8 +346,7 @@ impl Sha512 {
             *b = 0;
         }
         self.buffer[SHA512_BLOCK_BYTES - 16..].copy_from_slice(&bit_len_be);
-        let block = self.buffer;
-        sha512_compress(&mut self.h, &block);
+        sha512_compress(&mut self.h, &self.buffer);
 
         let mut out = [0u8; SHA512_OUTPUT_BYTES];
         for (i, w) in self.h.iter().enumerate() {
@@ -471,8 +467,7 @@ impl Sha224 {
             let need = SHA256_BLOCK_BYTES - self.buffer_len;
             if input.len() >= need {
                 self.buffer[self.buffer_len..].copy_from_slice(&input[..need]);
-                let block = self.buffer;
-                sha256_compress(&mut self.h, &block);
+                sha256_compress(&mut self.h, &self.buffer);
                 self.buffer_len = 0;
                 input = &input[need..];
             } else {
@@ -484,9 +479,10 @@ impl Sha224 {
         }
 
         while input.len() >= SHA256_BLOCK_BYTES {
-            let mut block = [0u8; SHA256_BLOCK_BYTES];
-            block.copy_from_slice(&input[..SHA256_BLOCK_BYTES]);
-            sha256_compress(&mut self.h, &block);
+            // Compress straight from the caller's slice (no stack copy of the block).
+            let block: &[u8; SHA256_BLOCK_BYTES] =
+                input[..SHA256_BLOCK_BYTES].try_into().expect("slice is exactly one block");
+            sha256_compress(&mut self.h, block);
             input = &input[SHA256_BLOCK_BYTES..];
         }
 
@@ -507,8 +503,7 @@ impl Sha224 {
             for b in &mut self.buffer[self.buffer_len..] {
                 *b = 0;
             }
-            let block = self.buffer;
-            sha256_compress(&mut self.h, &block);
+            sha256_compress(&mut self.h, &self.buffer);
             self.buffer_len = 0;
         }
 
@@ -516,8 +511,7 @@ impl Sha224 {
             *b = 0;
         }
         self.buffer[SHA256_BLOCK_BYTES - 8..].copy_from_slice(&bit_len_be);
-        let block = self.buffer;
-        sha256_compress(&mut self.h, &block);
+        sha256_compress(&mut self.h, &self.buffer);
 
         // H[0..7] → 28 바이트 BE (H[7] 는 버림)
         let mut out = [0u8; SHA224_OUTPUT_BYTES];
@@ -579,8 +573,7 @@ impl Sha384 {
             let need = SHA512_BLOCK_BYTES - self.buffer_len;
             if input.len() >= need {
                 self.buffer[self.buffer_len..].copy_from_slice(&input[..need]);
-                let block = self.buffer;
-                sha512_compress(&mut self.h, &block);
+                sha512_compress(&mut self.h, &self.buffer);
                 self.buffer_len = 0;
                 input = &input[need..];
             } else {
@@ -592,9 +585,10 @@ impl Sha384 {
         }
 
         while input.len() >= SHA512_BLOCK_BYTES {
-            let mut block = [0u8; SHA512_BLOCK_BYTES];
-            block.copy_from_slice(&input[..SHA512_BLOCK_BYTES]);
-            sha512_compress(&mut self.h, &block);
+            // Compress straight from the caller's slice (no stack copy of the block).
+            let block: &[u8; SHA512_BLOCK_BYTES] =
+                input[..SHA512_BLOCK_BYTES].try_into().expect("slice is exactly one block");
+            sha512_compress(&mut self.h, block);
             input = &input[SHA512_BLOCK_BYTES..];
         }
 
@@ -615,8 +609,7 @@ impl Sha384 {
             for b in &mut self.buffer[self.buffer_len..] {
                 *b = 0;
             }
-            let block = self.buffer;
-            sha512_compress(&mut self.h, &block);
+            sha512_compress(&mut self.h, &self.buffer);
             self.buffer_len = 0;
         }
 
@@ -624,8 +617,7 @@ impl Sha384 {
             *b = 0;
         }
         self.buffer[SHA512_BLOCK_BYTES - 16..].copy_from_slice(&bit_len_be);
-        let block = self.buffer;
-        sha512_compress(&mut self.h, &block);
+        sha512_compress(&mut self.h, &self.buffer);
 
         // H[0..6] → 48 바이트 BE (H[6], H[7] 는 버림)
         let mut out = [0u8; SHA384_OUTPUT_BYTES];
